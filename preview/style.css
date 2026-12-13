@@ -202,7 +202,7 @@ header small{color:var(--gold)}
 .floating{width:min(19%,11vh);height:13%;z-index:3;pointer-events:none}
 .instructions{bottom:calc(var(--foot) + clamp(43px,8vh,82px) + 31px);max-width:95%;white-space:normal;width:max-content;font-size:14px}
 .instructions:empty{display:none}
-#final .envelope{top:auto;bottom:calc(var(--foot) + 4px);width:min(51%,27vh);transform:translate(-50%,0);animation:arrival .95s backwards}
+#final .envelope{top:auto;bottom:calc(var(--foot) + 4px);width:min(51%,27vh);transform:translate(-50%,0);animation:arrival 1.16s cubic-bezier(.19,.62,.27,1) backwards}
 @keyframes arrival{from{opacity:0;transform:translate(-50%,36%) scale(.6)}}
 #final .envelope span{top:85%;font-size:13px}
 #final .unseal{animation:break .7s forwards}
@@ -298,10 +298,9 @@ header small{color:var(--gold)}
 @keyframes beckon{to{opacity:.52}}
 @keyframes starShow{from{transform:scale(.4);opacity:0}70%{transform:scale(1.05)}}
 @keyframes starShine{to{filter:drop-shadow(0 4px 5px #3a170a) drop-shadow(0 0 25px #fff3a6) brightness(1.12)}}
-.starScene.rising:before{animation:appear 1.28s reverse both}
+.starScene.rising:before{animation:appear 2s .22s reverse both}
 .rising #lightTree span{animation:appear .21s reverse both}
-.rising #lightTree{animation:liftStar 1.35s cubic-bezier(.44,.02,.22,1) both}
-@keyframes liftStar{0%{transform:none}18%{transform:translateY(4%) scale(1.08)}100%{transform:translateY(var(--rise)) scale(var(--shrink))}}
+.rising #lightTree{animation:none;will-change:transform}
 @media(prefers-reduced-motion:reduce){.starScene *,.starScene:before{animation:none!important}}
 
 @supports (height:100dvh){.building{width:min(100%,61dvh)}}
@@ -350,7 +349,7 @@ header small{color:var(--gold)}
 /* Свет проходит от верхушки до площади */
 #pine.midnight:not(.festive) .front{filter:brightness(.38) saturate(.72);transition:filter .86s}
 #pine.wave:not(.aura) .front{filter:brightness(.69) saturate(.85)}
-#pine.wave .bulbs i{animation:blossom .4s var(--wait) both,twinkle 1.4s calc(var(--wait) + .42s) infinite alternate}
+#pine.wave .bulbs i{animation:blossom .51s var(--wait) both,radiance var(--flicker) calc(var(--wait) + .51s) infinite alternate}
 @keyframes blossom{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.75);background:white}100%{opacity:1;transform:scale(1)}}
 .squareLights{pointer-events:none;position:absolute;top:0;left:0;width:100%;height:100%}
 .squareLights i{position:absolute;opacity:0;transform:translate(-50%,-50%);width:19%;height:14%;background:radial-gradient(ellipse,#ffdf81b3,#ffa82c54 28%,transparent 69%);mix-blend-mode:screen}
@@ -363,3 +362,24 @@ header small{color:var(--gold)}
 #stage .greeting span{line-height:.96}
 #stage[data-scene=room] #test:not([open]){bottom:0}
 #stage[data-scene=end] #test[open]{z-index:3}
+
+#pine .bulbs i{background:var(--hue);box-shadow:0 0 3px 1px #fff3bd,0 0 8px 2px var(--hue),0 0 18px 5px #ffae3455}
+#pine .bulbs{pointer-events:none}
+#pine .front{transition:filter 1.7s ease}
+#pine.wave:not(.aura) .front{filter:brightness(.65) saturate(.91)}
+@keyframes radiance{from{opacity:.46;transform:scale(.73)}to{opacity:1;transform:scale(1.09)}}
+#pine.midnight:not(.wave) #branches{filter:brightness(.58);transition:filter 1.2s}
+#pine.wave #branches .toy{animation:ornamentLight 1.15s var(--litAt) both}
+@keyframes ornamentLight{
+ 0%{filter:brightness(.58) drop-shadow(0 0 0 transparent)}
+ 40%{filter:brightness(1.62) saturate(1.22) drop-shadow(0 0 15px #ffc455)}
+ 100%{filter:none}
+}
+.rising .magicStar{animation:starBeat 1.05s both;will-change:filter}
+@keyframes starBeat{
+ 0%{filter:drop-shadow(0 0 18px #ffcd73)}
+ 46%{filter:brightness(1.45) drop-shadow(0 0 35px #ffe997)}
+ 100%{filter:brightness(1.19) drop-shadow(0 0 21px #ffcf75)}
+}
+#pine.wave.aura #topper img{animation:ember 1.7s ease-in-out infinite alternate}
+@keyframes ember{to{filter:brightness(1.14) drop-shadow(0 0 12px #ffd561)}}
