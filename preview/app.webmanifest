@@ -1,0 +1,14 @@
+{
+  "id":"./",
+  "name":"Город под вьюгой",
+  "short_name":"Город под вьюгой",
+  "lang":"ru",
+  "scope":"./",
+  "display":"standalone",
+  "theme_color":"#06152c",
+  "background_color":"#06152c",
+  "icons":[
+    {"src":"apple-touch-icon.png","sizes":"180x180","type":"image/png"},
+    {"src":"icon.webp","sizes":"512x512","type":"image/webp"}
+  ]
+}
