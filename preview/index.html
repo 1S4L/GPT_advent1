@@ -1596,34 +1596,32 @@ function musicLevel(level,seconds){
  fadeFrame=requestAnimationFrame(step)
 }
 function muteMusic(){
- clearTimeout(retryTimer);music.pause();audio?.suspend().catch(()=>{});syncSound()
+ clearTimeout(retryTimer);music.pause();audio?.suspend().catch(()=>{})
 }
 function syncSound(){
  const button=$('#sound');
  if(!button)return;
  button.innerHTML=soundIcon();
- button.setAttribute('aria-label',soundOn()?'Выключить звук':'Включить звук')
+ button.setAttribute('aria-label',state.sound?'Выключить звук':'Включить звук')
 }
-music.onplay=music.onpause=syncSound;
-music.onplaying=()=>{clearTimeout(retryTimer);retried=false;syncSound()};
+music.onplaying=()=>{clearTimeout(retryTimer);retried=false};
 music.onerror=()=>{
- syncSound();
  if(retried||!state.sound||document.hidden||window.embedded?.music)return;
  retried=true;clearTimeout(retryTimer);
  retryTimer=setTimeout(()=>enableAudio(),900)
 };
-let audioRequested=false;
 function enableAudio(gesture=false){
- if(gesture===true)audioRequested=true;
- if(!state.sound||document.hidden||(!music.src&&!audioRequested))return;
+ if(!state.sound||document.hidden)return;
  if(!music.src)music.src=musicURL;
  else if(music.error){
   clearTimeout(retryTimer);
   music.src=window.embedded?.music||'art/music.mp3';
   music.load()
  }
- if(music.paused)music.play()?.catch(syncSound);
- if(['ice','welcome','fly'].includes(stage.dataset.scene))return;
+ // Browser autoplay policy may keep the track paused until a gesture.
+ // Only the sound button changes the user's selection.
+ if(music.paused)music.play()?.catch(()=>{});
+ if(gesture!==true||['ice','welcome','fly'].includes(stage.dataset.scene))return;
  try{
   audio=audio||new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state!=='running')audio.resume().catch(()=>{})
@@ -1632,7 +1630,7 @@ function enableAudio(gesture=false){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)muteMusic();else enableAudio()});
 window.addEventListener('online',enableAudio);
 function bell(freq=784,volume=.047){
- if(!audio||audio.state!=='running'||!soundOn()||document.hidden)return;
+ if(!audio||audio.state!=='running'||!state.sound||music.paused||music.error||document.hidden)return;
  const t=audio.currentTime;
  for(const f of [freq,2.01*freq]){
   const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;
@@ -1659,23 +1657,21 @@ let state=restore(null),scene='',generation=0,locked=false,refresh=()=>{};
 function read(k){try{return localStorage.getItem(k)}catch{return null}}
 function write(k,v){try{localStorage.setItem(k,v)}catch{}}
 const demo=test&&['final','shops','intro','ice'].includes(params.get('demo'))?params.get('demo'):null;
-const previousStory=demo?null:read(saveSlot(test));
-state=restore(previousStory);
-if(!previousStory)state.sound=true;
+state=restore(demo?null:read(saveSlot(test)));
+state.sound=true;
 if(demo==='shops')state.intro=2;
 if(demo==='intro')state.intro=1;
 if(demo==='final'){state.intro=2;state.resume=9;state.steps.fill(4);state.received=state.steps.map((_,i)=>opening(22+i))}
 const save=()=>!demo&&write(saveSlot(test),JSON.stringify(state));
 const pause=ms=>new Promise(r=>setTimeout(r,reduce()?Math.min(ms,60):ms));
 const pathIcon=d=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-function soundOn(){return state.sound&&!music.paused&&!music.error}
 function soundIcon(){
- return pathIcon('M3 9H7L12 5V19L7 15H3Z '+(soundOn()?'M16 8Q20 12 16 16M19 5Q25 12 19 19':'M16 10L21 15M21 10L16 15'))
+ return pathIcon('M3 9H7L12 5V19L7 15H3Z '+(state.sound?'M16 8Q20 12 16 16M19 5Q25 12 19 19':'M16 10L21 15M21 10L16 15'))
 }
 function controls(){
- tools.innerHTML=`<button id="sound" class="round" aria-label="${soundOn()?'Выключить':'Включить'} звук">${soundIcon()}</button>`+(test?`<details id="test"><summary>Тест · ${time.day()}</summary><div>Декабрь 2026<select aria-label="Тестовая дата">${Array.from({length:11},(_,i)=>`<option value="${21+i}" ${time.day()===21+i?'selected':''}>${21+i} декабря</option>`).join('')}</select><button id="midnight">За 5 с до полуночи</button><button id="skip">На карту</button><button id="reset">Сбросить тест</button></div></details>`:'');
+ tools.innerHTML=`<button id="sound" class="round" aria-label="${state.sound?'Выключить':'Включить'} звук">${soundIcon()}</button>`+(test?`<details id="test"><summary>Тест · ${time.day()}</summary><div>Декабрь 2026<select aria-label="Тестовая дата">${Array.from({length:11},(_,i)=>`<option value="${21+i}" ${time.day()===21+i?'selected':''}>${21+i} декабря</option>`).join('')}</select><button id="midnight">За 5 с до полуночи</button><button id="skip">На карту</button><button id="reset">Сбросить тест</button></div></details>`:'');
  $('#sound').onclick=()=>{
-  state.sound=!soundOn();save();
+  state.sound=!state.sound;save();
   if(state.sound){retried=false;enableAudio(true)}else muteMusic();
   syncSound()
  };
@@ -1683,7 +1679,7 @@ function controls(){
  $('#test select').onchange=e=>{setTest(+e.target.value);map()};
  $('#midnight').onclick=()=>{setTest(time.day(),86395);refresh()};
  $('#skip').onclick=()=>map();
- $('#reset').onclick=()=>{muteMusic();state=restore(null);state.sound=true;save();setTest(21);intro()}
+ $('#reset').onclick=()=>{muteMusic();state=restore(null);state.sound=true;save();setTest(21);intro();enableAudio(true)}
 }
 function setTest(day,seconds){
  time.setDay(clamp(day,21,31),seconds);
@@ -1691,7 +1687,7 @@ function setTest(day,seconds){
 }
 if(test)setTest(demo==='shops'?30:demo==='final'?31:Number(params.get('test'))||Number(read('vyuga.preview6.date'))||22);
 else controls();
-for(const event of ['pointerdown','touchend','keydown','click']){
+for(const event of ['pointerdown','pointerup','touchend','keydown','click']){
  document.addEventListener(event,e=>{if(!e.target.closest?.('#sound'))enableAudio(true)},{capture:true,passive:true})
 }
 function tick(){
@@ -2166,6 +2162,8 @@ else if(state.intro===1)letter(-1);
 else if(state.resume!==null&&time.available(state.resume)){
  if(state.resume===9)decorate();else room(state.resume)
 }else map();
+// Do not hold up the first interactive frame while starting the audio device.
+requestAnimationFrame(()=>setTimeout(()=>enableAudio(),0));
 
 
 
