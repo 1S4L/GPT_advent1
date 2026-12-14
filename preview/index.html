@@ -702,7 +702,6 @@ function prepareViews(){
 function fly(paper){
  if(locked)return;
  Object.assign(camera,{x:0,y:0,k:1});
- bell(523);
  map(-1,false,reduce()?null:paper)
 }
 function endJourney(){
@@ -737,8 +736,7 @@ function approach(gen,world,veil){
  const particles=Array.from({length:470},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
  const sky=document.createElement('canvas');
  sky.width=256;sky.height=112;
- journey={gen,art,overlay,world,veil,shade,film,particles,sky,started:null,cloud:makeFog(),chime:0};
- musicLevel(.48,.36);
+ journey={gen,art,overlay,world,veil,shade,film,particles,sky,started:null,cloud:makeFog()};
 }
 function makeFog(){
  const p=document.createElement('canvas');p.width=p.height=128;
@@ -971,9 +969,6 @@ function flightFrame(now,w,h){
  if(shot.started===null)shot.started=now;
  const t=(now-shot.started)/1000;
  if(t>=14.8){endJourney();return}
- if(t>.42&&!shot.chime){musicLevel(1,2.35);shot.chime=1}
- if(t>=11.98&&shot.chime===1){bell(784,.024);shot.chime=2}
- if(t>13.92&&time.available(0)&&shot.chime===2){bell(1046,.023);shot.chime=3}
  const d=Math.min(2,devicePixelRatio,1344/h);
  if(c.canvas.width!==Math.round(w*d)||c.canvas.height!==Math.round(h*d)){
   c.canvas.width=Math.round(w*d);c.canvas.height=Math.round(h*d);c.setTransform(d,0,0,d,0,0)
@@ -1148,37 +1143,64 @@ async function frost(canvas,done){
  }
  canvas.onpointerdown=e=>{
   if(active!==null||finished)return;
-  active=e.pointerId;capture(canvas,e);$('#introText')?.remove();rub(e);bell(740)
+  active=e.pointerId;capture(canvas,e);$('#introText')?.remove();rub(e)
  };
  canvas.onpointermove=rub;
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
   if(active===e.pointerId){active=null;last=null}
  }
 }
-let audio,beat=0,fallback=false,musicBus,connected=false;
-function musicLevel(level,seconds){
- if(musicBus){
-  const gain=musicBus.gain,now=audio.currentTime;
-  gain.cancelScheduledValues(now);gain.setValueAtTime(gain.value,now);gain.linearRampToValueAtTime(level,now+seconds)
- }else try{music.volume=level}catch{}
-}
+// Play the original track directly, independently of the shop sound effects.
 const music=new Audio();
-music.loop=true;music.preload='none';
-music.src=window.embedded?.music||'art/music.mp3?v=3';
-function muteMusic(){music.pause();audio?.suspend()}
-music.onplaying=()=>{fallback=false};
-music.onerror=()=>{fallback=true};
+const musicURL=window.embedded?.music||'art/music.mp3?v=12';
+music.loop=true;music.preload='metadata';music.src=musicURL;
+let audio,fadeFrame=0,retryTimer=0,retried=false;
+function musicLevel(level,seconds){
+ cancelAnimationFrame(fadeFrame);
+ const from=music.volume,start=performance.now();
+ if(from===level)return;
+ function step(now){
+  const u=Math.min(1,Math.max(0,(now-start)/(seconds*1000)));
+  try{music.volume=from+(level-from)*u}catch{return}
+  if(u<1)fadeFrame=requestAnimationFrame(step)
+ }
+ fadeFrame=requestAnimationFrame(step)
+}
+function muteMusic(){
+ clearTimeout(retryTimer);music.pause();audio?.suspend().catch(()=>{});syncSound()
+}
+function syncSound(){
+ const button=$('#sound');
+ if(!button)return;
+ button.innerHTML=soundIcon();
+ button.setAttribute('aria-label',soundOn()?'Выключить звук':'Включить звук')
+}
+music.onplay=music.onpause=syncSound;
+music.onplaying=()=>{clearTimeout(retryTimer);retried=false;syncSound()};
+music.onerror=()=>{
+ syncSound();
+ if(retried||!state.sound||document.hidden||window.embedded?.music)return;
+ retried=true;clearTimeout(retryTimer);
+ retryTimer=setTimeout(()=>enableAudio(),900)
+};
 function enableAudio(){
  if(!state.sound||document.hidden)return;
- if(music.paused&&!music.error)music.play()?.catch(e=>{if(e.name!=='AbortError')fallback=true});
- try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();
- if(!connected&&audio.createMediaElementSource&&location.protocol!=='file:'){
-  const gain=audio.createGain();gain.connect(audio.destination);
-  audio.createMediaElementSource(music).connect(gain);musicBus=gain;connected=true;music.volume=1
- }}catch{}
+ if(music.error){
+  clearTimeout(retryTimer);
+  music.src=window.embedded?.music||'art/music.mp3';
+  music.load()
+ }
+ if(music.paused)music.play()?.catch(syncSound);
+ if(['ice','welcome','fly'].includes(stage.dataset.scene))return;
+ try{
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  if(audio.state!=='running')audio.resume().catch(()=>{})
+ }catch{}
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden)muteMusic();else enableAudio()});
+window.addEventListener('online',enableAudio);
 function bell(freq=784,volume=.047){
- if(!audio||!state.sound||document.hidden)return;
+ if(!audio||audio.state!=='running'||!soundOn()||document.hidden)return;
  const t=audio.currentTime;
  for(const f of [freq,2.01*freq]){
   const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;
@@ -1187,7 +1209,6 @@ function bell(freq=784,volume=.047){
   o.connect(g);g.connect(audio.destination);o.start();o.stop(t+2.7)
  }
 }
-setInterval(()=>{if(fallback&&audio&&state.sound&&!document.hidden)bell([294,440,587,659,554,440,370,0,392,494,587,740,659,554,440,0][beat++%16]||220,.12)},460);
 function garland(amount=90){
  let s='';
  for(let i=0;i<amount;i++){
@@ -1206,27 +1227,31 @@ let state=restore(null),scene='',generation=0,locked=false,refresh=()=>{};
 function read(k){try{return localStorage.getItem(k)}catch{return null}}
 function write(k,v){try{localStorage.setItem(k,v)}catch{}}
 const demo=test&&['final','shops','intro','ice'].includes(params.get('demo'))?params.get('demo'):null;
-state=restore(demo?null:read(saveSlot(test)));
+const previousStory=demo?null:read(saveSlot(test));
+state=restore(previousStory);
+if(!previousStory)state.sound=true;
 if(demo==='shops')state.intro=2;
 if(demo==='intro')state.intro=1;
 if(demo==='final'){state.intro=2;state.resume=9;state.steps.fill(4);state.received=state.steps.map((_,i)=>opening(22+i))}
 const save=()=>!demo&&write(saveSlot(test),JSON.stringify(state));
 const pause=ms=>new Promise(r=>setTimeout(r,reduce()?Math.min(ms,60):ms));
 const pathIcon=d=>`<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function soundOn(){return state.sound&&!music.paused&&!music.error}
 function soundIcon(){
- return pathIcon('M3 9H7L12 5V19L7 15H3Z '+(state.sound?'M16 8Q20 12 16 16M19 5Q25 12 19 19':'M16 10L21 15M21 10L16 15'))
+ return pathIcon('M3 9H7L12 5V19L7 15H3Z '+(soundOn()?'M16 8Q20 12 16 16M19 5Q25 12 19 19':'M16 10L21 15M21 10L16 15'))
 }
 function controls(){
- tools.innerHTML=`<button id="sound" class="round" aria-label="${state.sound?'Выключить':'Включить'} звук">${soundIcon()}</button>`+(test?`<details id="test"><summary>Тест · ${time.day()}</summary><div>Декабрь 2026<select aria-label="Тестовая дата">${Array.from({length:11},(_,i)=>`<option value="${21+i}" ${time.day()===21+i?'selected':''}>${21+i} декабря</option>`).join('')}</select><button id="midnight">За 5 с до полуночи</button><button id="skip">На карту</button><button id="reset">Сбросить тест</button></div></details>`:'');
+ tools.innerHTML=`<button id="sound" class="round" aria-label="${soundOn()?'Выключить':'Включить'} звук">${soundIcon()}</button>`+(test?`<details id="test"><summary>Тест · ${time.day()}</summary><div>Декабрь 2026<select aria-label="Тестовая дата">${Array.from({length:11},(_,i)=>`<option value="${21+i}" ${time.day()===21+i?'selected':''}>${21+i} декабря</option>`).join('')}</select><button id="midnight">За 5 с до полуночи</button><button id="skip">На карту</button><button id="reset">Сбросить тест</button></div></details>`:'');
  $('#sound').onclick=()=>{
-  state.sound=!state.sound;save();controls();
-  if(state.sound){enableAudio();bell()}else muteMusic()
+  state.sound=!soundOn();save();
+  if(state.sound){retried=false;enableAudio()}else muteMusic();
+  syncSound()
  };
  if(!test)return;
  $('#test select').onchange=e=>{setTest(+e.target.value);map()};
  $('#midnight').onclick=()=>{setTest(time.day(),86395);refresh()};
  $('#skip').onclick=()=>map();
- $('#reset').onclick=()=>{muteMusic();state=restore(null);save();setTest(21);intro()}
+ $('#reset').onclick=()=>{muteMusic();state=restore(null);state.sound=true;save();setTest(21);intro()}
 }
 function setTest(day,seconds){
  time.setDay(clamp(day,21,31),seconds);
@@ -1237,7 +1262,6 @@ else controls();
 for(const event of ['pointerdown','touchend','keydown','click']){
  document.addEventListener(event,e=>{if(!e.target.closest?.('#sound'))enableAudio()},{capture:true,passive:true})
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden)muteMusic();else enableAudio()});
 function tick(){
  if(test&&$('#test summary').textContent!=='Тест · '+time.day()){
   if(!demo)write('vyuga.preview6.date',String(time.day()));controls()
@@ -1266,7 +1290,7 @@ function intro(){
  prepareViews();loadArt('f0','tray');
  frost($('#frost'),async()=>{
   if(gen!==generation)return;
-  state.intro=1;save();air='snow';$('#frost').classList.add('thaw');bell(988);
+  state.intro=1;save();air='snow';$('#frost').classList.add('thaw');
   await pause(1800);if(gen===generation)letter(-1)
  })
 }
