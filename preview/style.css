@@ -75,19 +75,6 @@ small,.eyebrow,.postmark{display:block;text-transform:uppercase;letter-spacing:.
 .veil.read #readAll{visibility:hidden}
 .read .ink span{animation:none}
 .read .cta,.read .giftInfo{animation:appear .4s both}
-#stage[data-scene=fly] #world{animation:rise 7s both}
-#stage[data-scene=fly] #shops,#stage[data-scene=fly] #hud,#stage[data-scene=fly] .pines{visibility:hidden}
-.flight{overflow:hidden;pointer-events:none}
-.flight .street{animation:pass 7s both}
-.flight:after{position:absolute;content:'';top:0;right:0;bottom:0;left:0;background:radial-gradient(ellipse at 60% 40%,#d1e6fa,#8aaed8 48%,#3b5f97);animation:mist 7s both}
-@keyframes pass{0%{transform:scale(1)}43%{opacity:1;transform:scale(1.6) translate(-1%,5%)}44%,100%{opacity:0;transform:scale(1.63) translate(-1%,5%)}}
-@keyframes mist{0%,32%,58%,100%{opacity:0}43%,45%{opacity:1}}
-@keyframes rise{0%,43%{transform:translate3d(0,-10%,0) scale(3.1)}100%{transform:translate3d(0,0,0) scale(1)}}
-.passing{position:absolute;bottom:-6%;left:3%;height:60%;animation:passing 2.8s ease-in both;transform-origin:center}
-.passing.two{height:40%;left:auto;right:-15%;animation-name:passRight;animation-delay:.45s}
-.passing.three{left:19%;height:29%;animation-delay:1.7s}
-@keyframes passing{0%{opacity:0}20%{opacity:1}100%{transform:translate(-300%,30%) scale(2.2)}}
-@keyframes passRight{0%{opacity:0}20%{opacity:1}100%{transform:translate(155%,35%) scale(2.4)}}
 #map{touch-action:none;cursor:grab}
 #world{position:absolute;width:100%;top:50%;margin-top:-75%;height:0;padding-bottom:150%;transform-origin:50% 50%}
 #world{will-change:transform}
@@ -383,3 +370,27 @@ header small{color:var(--gold)}
 }
 #pine.wave.aura #topper img{animation:ember 1.7s ease-in-out infinite alternate}
 @keyframes ember{to{filter:brightness(1.14) drop-shadow(0 0 12px #ffd561)}}
+
+/* One camera viewport, including the hand-off to the live map. */
+#stage[data-scene=fly]{--arrive:0;--welcome:0;--labels:0;--awaken:0}
+#stage[data-scene=fly] #screen{z-index:0}
+#stage[data-scene=fly] #flakes{z-index:2}
+#stage[data-scene=fly] #hud{z-index:1}
+#stage[data-scene=fly] #hud>*{pointer-events:none}
+#stage[data-scene=fly] #hud>*:not(.mapTitle),#stage[data-scene=fly] .pines{opacity:var(--arrive)}
+#stage[data-scene=fly] .mapTitle{opacity:var(--welcome)}
+#stage[data-scene=fly] #shops{opacity:var(--labels);pointer-events:none}
+#stage[data-scene=fly] .lit.ready{opacity:var(--awaken)}
+#stage[data-scene=fly] .asleep{opacity:calc(1 - var(--awaken));pointer-events:none}
+#stage[data-scene=fly] #hud #guide{opacity:var(--awaken);transition:none}
+.rail img{animation-fill-mode:backwards}
+.flight{overflow:hidden;pointer-events:none;background:#071534}
+.flight canvas{display:block;position:absolute;left:0;top:0;width:100%;height:100%}
+.vanish,.vanish .paper,.vanish #next{animation:none!important;pointer-events:none}
+.vanish .paper{will-change:mask-image}
+.vanish #next{opacity:1}
+@media(min-aspect-ratio: 1/2){
+ #stage[data-scene=fly] .mapTitle{display:block;position:absolute;top:10%;width:100%;font:clamp(23px,6.6vw,32px)/1.1 display;color:#fff4d8;text-shadow:0 2px 6px #03071e;background:linear-gradient(90deg,transparent,#02102acd 24% 76%,transparent);padding:10px 0}
+ #stage.landing[data-scene=fly] .mapTitle{animation:landTitle 2.75s both}
+}
+@keyframes landTitle{0%,12%,100%{opacity:0}42%,73%{opacity:1}}
