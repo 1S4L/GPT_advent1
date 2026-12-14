@@ -956,12 +956,6 @@ function firefly(c,shot,t,w,h){
  const [x,y]=at(t);
  const alpha=easeBetween(t,.62,1.42)*(1-easeBetween(t,14.04,14.61));
  c.save();c.globalCompositeOperation='lighter';
- for(let j=1;j<=69;j++){
-  const age=j/70,tt=t-age*.86;if(tt<.62)break;
-  const [p,q]=at(tt),a=(1-age)**1.8*alpha,x1=p+Math.sin(j*25+t*3)*age*20,y1=q+age*(age*24+14*Math.sin(j*12.67+t*4));
-  c.globalAlpha=a;c.fillStyle=j%2?'#ffbf56':'#fff4be';c.beginPath();c.arc(x1,y1,.65+1.5*(1-age),0,circle);c.fill();
-  if(j%6===0)glint(c,x1,y1,2.4,a)
- }
  const rad=Math.min(w*.033,14)*(1+.12*Math.sin(t*6));
  glowAt(c,x,y,rad*2.9,'#ff9220',alpha*.72);
  glowAt(c,x,y,rad*1.13,'#ffda51',alpha*.98);
